@@ -1,6 +1,6 @@
 // === Constants ===
 const BASE = "https://fsa-crud-2aa9294fe819.herokuapp.com/api";
-const COHORT = ""; // Make sure to change this!
+const COHORT = "/2509-PT-EwaSz"; // Make sure to change this!
 const API = BASE + COHORT;
 
 // === State ===
@@ -57,6 +57,30 @@ async function getGuests() {
   }
 }
 
+async function addEvent(event) {
+  try {
+    await fetch(API + "/events", {
+      method: "POST",
+      headers: { "Content-type": "application/json" },
+      body: JSON.stringify(event),
+    });
+
+    // await getRecipes(); //tak to robić? naprawdę???
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+async function deleteParty(partyId) {
+  try {
+    await fetch(`${API}/events/${partyId}`, {
+      method: "DELETE",
+    });
+  } catch (e) {
+    console.error(e);
+  }
+}
+
 // === Components ===
 
 /** Party name that shows more details about the party when clicked */
@@ -85,6 +109,49 @@ function PartyList() {
   return $ul;
 }
 
+function NewEventForm() {
+  const $form = document.createElement("form");
+  $form.innerHTML = `
+    <label>
+      Name
+      <input name="name" required />
+    </label>
+    <label>
+      Description
+      <input name="description" required />
+    </label>
+    <label>
+      Date
+      <input name="date" type='date' required />
+    </label>
+    <label>
+      Location
+      <input name="location" required />
+    </label>
+    <button>
+      Add New Event
+    </button>
+  `;
+  $form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const data = new FormData($form);
+    console.log("$form", data);
+
+    let newEvent = {
+      name: data.get("name"),
+      description: data.get("description"),
+      date: new Date(data.get("date")).toISOString(),
+      // date: data.get("date"),
+      location: data.get("location"),
+    };
+    console.log("newEvent", newEvent);
+    await addEvent(newEvent);
+    await getParties();
+    console.log("siurli");
+  });
+  return $form;
+}
+
 /** Detailed information about the selected party */
 function SelectedParty() {
   if (!selectedParty) {
@@ -102,7 +169,16 @@ function SelectedParty() {
     <address>${selectedParty.location}</address>
     <p>${selectedParty.description}</p>
     <GuestList></GuestList>
+    <button>Delete</button>
   `;
+
+  // TODO - add event listener to remove recipe
+  const $delete = $party.querySelector("button");
+  $delete.addEventListener("click", async () => {
+    await deleteParty(selectedParty.id);
+    selectedParty = "";
+    await getParties();
+  });
   $party.querySelector("GuestList").replaceWith(GuestList());
 
   return $party;
@@ -137,6 +213,8 @@ function render() {
       <section>
         <h2>Upcoming Parties</h2>
         <PartyList></PartyList>
+        <h2>New Event</h2>
+        <NewEventForm></NewEventForm>
       </section>
       <section id="selected">
         <h2>Party Details</h2>
@@ -147,6 +225,7 @@ function render() {
 
   $app.querySelector("PartyList").replaceWith(PartyList());
   $app.querySelector("SelectedParty").replaceWith(SelectedParty());
+  $app.querySelector("NewEventForm").replaceWith(NewEventForm());
 }
 
 async function init() {
